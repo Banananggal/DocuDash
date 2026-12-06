@@ -1,11 +1,4 @@
 <a id="readme-top"></a>
-
-[![Contributors][contributors-shield]][contributors-url]
-[![Forks][forks-shield]][forks-url]
-[![Stargazers][stars-shield]][stars-url]
-[![Issues][issues-shield]][issues-url]
-[![MIT License][license-shield]][license-url]
-
 <br />
 <div align="center">
   <a href="https://github.com/Banananggal/DocuDash">
@@ -22,11 +15,6 @@
     <a href="docs/ARCHITECTURE.md"><strong>Explore the docs »</strong></a>
     <br />
     <br />
-    <a href="https://www.docudash-ph.online">View Live Portal</a>
-    ·
-    <a href="https://github.com/HighOnKohi/DocuDash/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
-    ·
-    <a href="https://github.com/HighOnKohi/DocuDash/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
   </p>
 </div>
 
@@ -192,7 +180,7 @@ The repository ships a unified **Expo / React Native** codebase targeting **Web 
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/HighOnKohi/DocuDash.git
+   git clone https://github.com/Banananggal/DocuDash.git
    cd DocuDash
    ```
 2. **Install dependencies**
@@ -320,7 +308,7 @@ Back up your generated `credentials/` folder offline so future APK releases keep
 - [ ] Play Store / App Store distribution & FCM/APNs background push credentials for closed-app notifications
 - [ ] Multi-language localization (Tagalog / Cebuano / Ilocano)
 
-See the [open issues](https://github.com/HighOnKohi/DocuDash/issues) for a full list of proposed features and known issues.
+See the [open issues](https://github.com/Banananggal/DocuDash/issues) for a full list of proposed features and known issues.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -338,8 +326,8 @@ Contributions are welcome and help improve digital public service tooling for Ph
 
 ### Top Contributors
 
-<a href="https://github.com/HighOnKohi/DocuDash/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=HighOnKohi/DocuDash" alt="contrib.rocks image" />
+<a href="https://github.com/Banananggal/DocuDash/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Banananggal/DocuDash" alt="contrib.rocks image" />
 </a>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -357,8 +345,8 @@ Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information
 ## Contact
 
 - Live Portal: [https://www.docudash-ph.online](https://www.docudash-ph.online) ([Vercel mirror](https://docu-dash-ph.vercel.app))
-- Project Repository: [https://github.com/HighOnKohi/DocuDash](https://github.com/HighOnKohi/DocuDash)
-- Bug Reports & Feature Requests: [GitHub Issues](https://github.com/HighOnKohi/DocuDash/issues)
+- Project Repository: [https://github.com/Banananggal/DocuDash](https://github.com/Banananggal/DocuDash)
+- Bug Reports & Feature Requests: [GitHub Issues](https://github.com/Banananggal/DocuDash/issues)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -377,16 +365,16 @@ Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- Markdown link definitions -->
-[contributors-shield]: https://img.shields.io/github/contributors/HighOnKohi/DocuDash.svg?style=for-the-badge
-[contributors-url]: https://github.com/HighOnKohi/DocuDash/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/HighOnKohi/DocuDash.svg?style=for-the-badge
-[forks-url]: https://github.com/HighOnKohi/DocuDash/network/members
-[stars-shield]: https://img.shields.io/github/stars/HighOnKohi/DocuDash.svg?style=for-the-badge
-[stars-url]: https://github.com/HighOnKohi/DocuDash/stargazers
-[issues-shield]: https://img.shields.io/github/issues/HighOnKohi/DocuDash.svg?style=for-the-badge
-[issues-url]: https://github.com/HighOnKohi/DocuDash/issues
-[license-shield]: https://img.shields.io/github/license/HighOnKohi/DocuDash.svg?style=for-the-badge
-[license-url]: https://github.com/HighOnKohi/DocuDash/blob/main/LICENSE
+[contributors-shield]: https://img.shields.io/github/contributors/Banananggal/DocuDash.svg?style=for-the-badge
+[contributors-url]: https://github.com/Banananggal/DocuDash/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/Banananggal/DocuDash.svg?style=for-the-badge
+[forks-url]: https://github.com/Banananggal/DocuDash/network/members
+[stars-shield]: https://img.shields.io/github/stars/Banananggal/DocuDash.svg?style=for-the-badge
+[stars-url]: https://github.com/Banananggal/DocuDash/stargazers
+[issues-shield]: https://img.shields.io/github/issues/Banananggal/DocuDash.svg?style=for-the-badge
+[issues-url]: https://github.com/Banananggal/DocuDash/issues
+[license-shield]: https://img.shields.io/github/license/Banananggal/DocuDash.svg?style=for-the-badge
+[license-url]: https://github.com/Banananggal/DocuDash/blob/main/LICENSE
 [Expo-badge]: https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white
 [Expo-url]: https://expo.dev/
 [ReactNative-badge]: https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
