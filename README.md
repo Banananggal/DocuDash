@@ -8,7 +8,7 @@
 
 <br />
 <div align="center">
-  <a href="https://github.com/HighOnKohi/DocuDash">
+  <a href="https://github.com/Banananggal/DocuDash">
     <img src="assets/images/logo.png" alt="DocuDash Logo" width="88" height="88" />
   </a>
 
