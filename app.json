@@ -1,0 +1,106 @@
+{
+  "expo": {
+    "name": "DocuDash",
+    "slug": "docudash",
+    "version": "0.3.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "docudash",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F8FAFC",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "supportsTablet": true,
+      "bundleIdentifier": "online.docudashph.app"
+    },
+    "android": {
+      "package": "online.docudashph.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#01227F",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "DocuDash",
+      "shortName": "DocuDash",
+      "description": "Request barangay documents online, track status in real time, book a pickup slot, and claim with a secure QR pass.",
+      "themeColor": "#01227F",
+      "backgroundColor": "#F8FAFC"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://www.docudash-ph.online"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow DocuDash to access your camera to photograph ID requirements and scan resident QR pickup passes.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "cmakeVersion": "3.31.6"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "largeIcon": "./assets/images/logo.png",
+          "color": "#01227F",
+          "defaultChannel": "docudash-updates-v2",
+          "enableRemoteNotifications": true
+        }
+      ],
+      "./plugins/withAndroidReleaseSigning",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.placeholder"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "origin": "https://www.docudash-ph.online",
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "34aba42c-05e9-4a1b-8179-942036cc8c30"
+      }
+    }
+  }
+}
