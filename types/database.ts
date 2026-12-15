@@ -106,6 +106,7 @@ export interface CustomFormSubmission {
 /** Allowed audit action identifiers written to `public.audit_logs`. */
 export type AuditAction =
   | 'request_created'
+  | 'request_cancelled'
   | 'request_reviewing'
   | 'request_approved'
   | 'request_rejected'
@@ -833,6 +834,12 @@ export interface Database {
         };
         Returns: Database['public']['Tables']['profiles']['Row'];
       };
+      cancel_pending_request: {
+        Args: {
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       user_role: UserRole;
@@ -990,6 +997,13 @@ export interface DeleteAccountResponse {
   retainedRequestsCount?: number;
   deletedAttachmentsCount: number;
   auditLogged: boolean;
+}
+
+/** Response returned by Vercel `POST /api/cancel-request` or RPC fallback. */
+export interface CancelRequestResponse {
+  ok: true;
+  requestId: string;
+  deletedAttachmentsCount: number;
 }
 
 /** Request payload accepted by Vercel `POST /api/request-barangay-admin`. */

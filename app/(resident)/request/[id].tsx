@@ -48,12 +48,14 @@ import {
   openBarangayHallInMaps,
 } from '@/services/barangayService';
 import {
+  cancelPendingRequest,
   getRequestById,
   setRequestPaymentOption,
   submitGcashPayment,
   subscribeToRequest,
   updateRequestPurpose,
 } from '@/services/requestService';
+import { cancelPickupReminder } from '@/services/notificationService';
 import { bookPickupSlot, listPickupSlots } from '@/services/scheduleService';
 import {
   ALLOWED_ATTACHMENT_MIME_TYPES,
@@ -134,6 +136,10 @@ export default function RequestDetailScreen() {
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [qrZoomVisible, setQrZoomVisible] = useState(false);
   const [downloadingQr, setDownloadingQr] = useState(false);
+
+  // Cancellation (pending / submitted requests only)
+  const [cancelModalVisible, setCancelModalVisible] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const loadRequest = useCallback(
     async (options: { silent?: boolean } = {}) => {
@@ -524,7 +530,34 @@ export default function RequestDetailScreen() {
     }
   }
 
+  async function handleConfirmCancel() {
+    if (!request) return;
+    setCancelling(true);
+    setActionMessage(null);
+    try {
+      await cancelPendingRequest(request.id);
+      await cancelPickupReminder(request.id).catch(() => {});
+      setCancelModalVisible(false);
+      const docName = request.document_type?.name ?? 'document';
+      router.replace({
+        pathname: '/(resident)/(tabs)',
+        params: { notice: `Cancelled "${docName}" request.` },
+      });
+    } catch (error) {
+      setCancelModalVisible(false);
+      setActionMessage({
+        tone: 'error',
+        text: toServiceError(error, 'Unable to cancel this request.').message,
+      });
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   const isPending = request?.status === 'pending';
+  const canCancelRequest = Boolean(
+    request && request.status === 'pending' && request.payment_status !== 'verified'
+  );
   const activeStep = request ? getStepIndex(request.status) : 0;
   const effectiveFee = request ? request.payment_amount || (request.document_type?.fee ?? 0) : 0;
   const effectiveRequiredDocs =
@@ -554,6 +587,23 @@ export default function RequestDetailScreen() {
                 <Text className="text-sm leading-5 text-ink-muted">
                   {getStatusDescription(request.status)}
                 </Text>
+
+                {canCancelRequest ? (
+                  <View className="flex-row flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                    <Text className="flex-1 text-xs leading-4 text-ink-muted">
+                      Still submitted — you can cancel this request before barangay staff start
+                      reviewing.
+                    </Text>
+                    <Button
+                      label="Cancel Request"
+                      icon="cancel"
+                      variant="danger"
+                      size="sm"
+                      disabled={cancelling}
+                      onPress={() => setCancelModalVisible(true)}
+                    />
+                  </View>
+                ) : null}
               </View>
             </Card>
         ),
@@ -1319,6 +1369,45 @@ export default function RequestDetailScreen() {
             onPress={() => setQrZoomVisible(false)}
             fullWidth
           />
+        </View>
+      </GlassModal>
+
+      <GlassModal
+        visible={cancelModalVisible}
+        onRequestClose={() => {
+          if (!cancelling) setCancelModalVisible(false);
+        }}
+        maxWidth={440}
+        padding={20}
+      >
+        <View className="gap-4">
+          <View className="flex-row items-center gap-2.5">
+            <MaterialIcons name="cancel" size={24} color={colors.danger} />
+            <Text className="text-lg font-extrabold text-ink">Cancel Request?</Text>
+          </View>
+          <Text className="text-sm leading-5 text-ink-muted">
+            Are you sure you want to cancel your{' '}
+            <Text className="font-bold text-ink">
+              {request?.document_type?.name ?? 'document'}
+            </Text>{' '}
+            request? Any uploaded requirement files for this request will also be deleted.
+          </Text>
+          <View className="flex-row justify-end gap-2.5 pt-1">
+            <Button
+              label="Keep Request"
+              variant="outline"
+              size="sm"
+              disabled={cancelling}
+              onPress={() => setCancelModalVisible(false)}
+            />
+            <Button
+              label={cancelling ? 'Cancelling...' : 'Yes, Cancel Request'}
+              variant="danger"
+              size="sm"
+              loading={cancelling}
+              onPress={() => void handleConfirmCancel()}
+            />
+          </View>
         </View>
       </GlassModal>
     </ScrollView>

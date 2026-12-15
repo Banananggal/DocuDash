@@ -1,6 +1,7 @@
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import type {
+  CancelRequestResponse,
   CustomFormSubmission,
   DocumentRequest,
   DocumentType,
@@ -144,6 +145,56 @@ export async function updateRequestPurpose(
   }
 
   return data;
+}
+
+/**
+ * Cancels a resident's own request ONLY while its status is still `pending`
+ * (Submitted). Calls `/api/cancel-request` first and falls back to the
+ * `cancel_pending_request` RPC only if the API route is unreachable/missing.
+ */
+export async function cancelPendingRequest(requestId: string): Promise<CancelRequestResponse> {
+  try {
+    return await callApi<CancelRequestResponse>('/api/cancel-request', {
+      method: 'POST',
+      body: { requestId },
+    });
+  } catch (error) {
+    const canFallback =
+      error instanceof ServiceError && (error.status === 404 || error.code === 'network_error');
+    if (!canFallback) {
+      throw error;
+    }
+
+    const supabase = getSupabaseClient();
+    const { data, error: rpcError } = await supabase.rpc('cancel_pending_request', {
+      p_request_id: requestId,
+    });
+
+    if (rpcError) {
+      throw toServiceError(rpcError, 'Unable to cancel this request.');
+    }
+
+    const record =
+      data && typeof data === 'object' && !Array.isArray(data)
+        ? (data as Record<string, unknown>)
+        : {};
+    const deletedPaths = Array.isArray(record.deleted_paths)
+      ? record.deleted_paths.filter((item): item is string => typeof item === 'string' && item.length > 0)
+      : [];
+
+    if (deletedPaths.length > 0) {
+      await supabase.storage
+        .from('requirements')
+        .remove(deletedPaths)
+        .catch(() => {});
+    }
+
+    return {
+      ok: true,
+      requestId,
+      deletedAttachmentsCount: deletedPaths.length,
+    };
+  }
 }
 
 /** Lists requests belonging to the signed-in resident (newest first). */

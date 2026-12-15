@@ -106,6 +106,8 @@ export function formatAuditAction(action: string): string {
   switch (action) {
     case 'request_created':
       return 'Request submitted';
+    case 'request_cancelled':
+      return 'Request cancelled by resident';
     case 'request_reviewing':
       return 'Review started';
     case 'request_approved':

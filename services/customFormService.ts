@@ -524,8 +524,8 @@ export function createDefaultField(
         id,
         type,
         label: 'Date',
-        placeholder: 'YYYY-MM-DD (e.g. 1965-08-15)',
-        helpText: 'Enter Year-Month-Day',
+        placeholder: 'Select a date',
+        helpText: '',
         required: true,
       };
     case 'phone':
@@ -1119,7 +1119,7 @@ export function validateCustomFormAnswers(
 
     if (str.length > 0 && field.type === 'date') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        return `Please enter "${field.label}" in YYYY-MM-DD format (for example, 1985-06-20).`;
+        return `Please select a valid date for "${field.label}".`;
       }
     }
   }

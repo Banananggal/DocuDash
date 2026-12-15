@@ -1,6 +1,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { DateInputField } from '@/components/DateInputField';
 import { getNestedGlassTileStyle } from '@/components/GlassSurface';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
@@ -14,6 +16,236 @@ import {
   type ResidentAutoFillValues,
 } from '@/services/customFormService';
 import type { CustomFormField } from '@/types/database';
+
+const DEFAULT_AUTOFILLED_HELP_TEXTS = new Set([
+  'Automatically fetched from your DocuDash resident profile.',
+  'Pre-filled from your resident profile. You may update this if needed.',
+]);
+
+type RenderBlock =
+  | { kind: 'autofill_group'; key: string; fields: CustomFormField[] }
+  | { kind: 'field'; field: CustomFormField };
+
+function buildRenderBlocks(
+  fields: CustomFormField[],
+  residentInfo: ResidentAutoFillValues | null
+): RenderBlock[] {
+  const blocks: RenderBlock[] = [];
+  let currentGroup: CustomFormField[] = [];
+
+  function flushGroup() {
+    if (currentGroup.length > 0) {
+      const first = currentGroup[0]!;
+      blocks.push({
+        kind: 'autofill_group',
+        key: `autofill-${first.id}`,
+        fields: currentGroup,
+      });
+      currentGroup = [];
+    }
+  }
+
+  for (const field of fields) {
+    const isAutoFillField = field.type === 'resident_info' || Boolean(field.autoFillSource);
+    const sourceKey = field.autoFillSource ?? 'full_name';
+    const fetchedValue = isAutoFillField ? (residentInfo?.[sourceKey] ?? '').trim() : '';
+
+    if (isAutoFillField && fetchedValue.length > 0) {
+      currentGroup.push(field);
+    } else {
+      flushGroup();
+      blocks.push({ kind: 'field', field });
+    }
+  }
+
+  flushGroup();
+  return blocks;
+}
+
+function AutoFillSummaryCard({
+  fields,
+  effectiveAnswers,
+  residentInfo,
+  onChangeAnswer,
+  disabled,
+  isPreview,
+}: {
+  fields: CustomFormField[];
+  effectiveAnswers: CustomFormAnswersMap;
+  residentInfo: ResidentAutoFillValues | null;
+  onChangeAnswer: (fieldId: string, value: CustomFormAnswerValue) => void;
+  disabled: boolean;
+  isPreview: boolean;
+}) {
+  const { colors, isDark } = useTheme();
+  const [editingIds, setEditingIds] = useState<Record<string, boolean>>({});
+  const allLocked = fields.every((f) => Boolean(f.autoFillReadOnly));
+
+  return (
+    <View
+      style={getNestedGlassTileStyle(isDark, true)}
+      className="gap-3.5 rounded-2xl border-2 p-4"
+    >
+      {/* Header matching Document Preview Card */}
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-1 flex-row items-start gap-3">
+          <View className="mt-0.5 h-10 w-10 items-center justify-center rounded-xl bg-primary-50">
+            <MaterialIcons name="person" size={22} color={colors.primary} />
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="text-[11px] font-bold uppercase tracking-wider text-primary">
+              Auto-Filled Resident Details
+            </Text>
+            <Text className="text-lg font-extrabold leading-6 text-ink">
+              Resident Information
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-3 py-1">
+          <MaterialIcons
+            name={allLocked ? 'lock' : 'verified-user'}
+            size={13}
+            color={colors.primary}
+          />
+          <Text className="text-xs font-extrabold text-primary">
+            {isPreview ? 'Sample Preview' : allLocked ? 'Auto-Filled' : 'From Profile'}
+          </Text>
+        </View>
+      </View>
+
+      <Text className="text-sm leading-5 text-ink-muted">
+        {allLocked
+          ? 'Automatically fetched from your DocuDash resident profile.'
+          : 'Automatically fetched from your DocuDash resident profile. Tap Edit on any editable item if you need to update it.'}
+      </Text>
+
+      <View className="gap-2.5 border-t border-border pt-3">
+        <Text className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+          Included Details:
+        </Text>
+
+        <View className="gap-2.5">
+          {fields.map((field) => {
+            const sourceKey = field.autoFillSource ?? 'full_name';
+            const profileMeta = getResidentProfileFieldMeta(sourceKey);
+            const fetchedValue = (residentInfo?.[sourceKey] ?? '').trim();
+            const rawVal = effectiveAnswers[field.id];
+            const currentValue = typeof rawVal === 'string' ? rawVal : '';
+            const isEditingRow = Boolean(editingIds[field.id]) && !field.autoFillReadOnly;
+            const isPhoneField = field.type === 'phone' || sourceKey === 'contact_number';
+            const isMultilineField = field.type === 'long_text' || sourceKey === 'address';
+            const isEmailField = sourceKey === 'email';
+            const trimmedHelp = field.helpText?.trim() ?? '';
+            const showCustomHelp =
+              trimmedHelp.length > 0 && !DEFAULT_AUTOFILLED_HELP_TEXTS.has(trimmedHelp);
+
+            return (
+              <View key={field.id} className="flex-row items-start gap-2.5">
+                <MaterialIcons
+                  name={profileMeta?.icon ?? 'person'}
+                  size={16}
+                  color={colors.primary}
+                  style={{ marginTop: 2 }}
+                />
+                <View className="flex-1 gap-1">
+                  <View className="flex-row flex-wrap items-center justify-between gap-2">
+                    <Text className="text-xs font-bold text-ink-muted">
+                      {field.label}
+                      {field.required ? (
+                        <Text className="text-red-600 dark:text-red-400"> *</Text>
+                      ) : null}
+                    </Text>
+
+                    <View className="flex-row items-center gap-2">
+                      {field.autoFillReadOnly ? (
+                        <MaterialIcons name="lock" size={13} color={colors.inkSubtle} />
+                      ) : !disabled ? (
+                        <>
+                          {fetchedValue.length > 0 && currentValue !== fetchedValue ? (
+                            <Pressable
+                              onPress={() => onChangeAnswer(field.id, fetchedValue)}
+                              hitSlop={6}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Reset ${field.label} to profile`}
+                              className="flex-row items-center gap-0.5"
+                            >
+                              <MaterialIcons name="refresh" size={13} color={colors.primary} />
+                              <Text className="text-xs font-bold text-primary">Reset</Text>
+                            </Pressable>
+                          ) : null}
+                          <Pressable
+                            onPress={() =>
+                              setEditingIds((prev) => ({
+                                ...prev,
+                                [field.id]: !isEditingRow,
+                              }))
+                            }
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${isEditingRow ? 'Finish editing' : 'Edit'} ${field.label}`}
+                            className="flex-row items-center gap-0.5"
+                          >
+                            <MaterialIcons
+                              name={isEditingRow ? 'check' : 'edit'}
+                              size={13}
+                              color={colors.primary}
+                            />
+                            <Text className="text-xs font-bold text-primary">
+                              {isEditingRow ? 'Done' : 'Edit'}
+                            </Text>
+                          </Pressable>
+                        </>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  {isEditingRow ? (
+                    <TextField
+                      label={field.label}
+                      helperText={
+                        showCustomHelp
+                          ? trimmedHelp
+                          : isPhoneField
+                            ? 'Digits and optional leading + only (e.g. 09178246109)'
+                            : undefined
+                      }
+                      placeholder={
+                        field.placeholder || profileMeta?.sampleValue || 'Type your answer here'
+                      }
+                      value={currentValue}
+                      onChangeText={(text) =>
+                        onChangeAnswer(field.id, isPhoneField ? sanitizePhoneInput(text) : text)
+                      }
+                      keyboardType={
+                        isPhoneField ? 'phone-pad' : isEmailField ? 'email-address' : 'default'
+                      }
+                      autoCapitalize={isEmailField ? 'none' : undefined}
+                      multiline={isMultilineField}
+                      numberOfLines={isMultilineField ? 3 : 1}
+                      maxLength={isPhoneField ? 13 : isMultilineField ? 500 : 240}
+                      editable={!disabled}
+                      required={field.required}
+                    />
+                  ) : (
+                    <>
+                      <Text className="text-sm font-bold leading-5 text-ink">
+                        {currentValue || 'Not provided'}
+                      </Text>
+                      {showCustomHelp ? (
+                        <Text className="text-xs leading-4 text-ink-muted">{trimmedHelp}</Text>
+                      ) : null}
+                    </>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 interface CustomFormRendererProps {
   fields: CustomFormField[];
@@ -58,6 +290,7 @@ export function CustomFormRenderer({
 }: CustomFormRendererProps) {
   const { colors, isDark } = useTheme();
   const effectiveAnswers = getEffectiveCustomFormAnswers(fields, answers, residentInfo);
+  const blocks = buildRenderBlocks(fields, residentInfo);
 
   if (fields.length === 0) {
     return (
@@ -71,7 +304,22 @@ export function CustomFormRenderer({
 
   return (
     <View className="gap-5">
-      {fields.map((field) => {
+      {blocks.map((block) => {
+        if (block.kind === 'autofill_group') {
+          return (
+            <AutoFillSummaryCard
+              key={block.key}
+              fields={block.fields}
+              effectiveAnswers={effectiveAnswers}
+              residentInfo={residentInfo}
+              onChangeAnswer={onChangeAnswer}
+              disabled={disabled}
+              isPreview={isPreview}
+            />
+          );
+        }
+
+        const field = block.field;
         const rawValue = effectiveAnswers[field.id];
 
         if (field.type === 'section_header') {
@@ -256,18 +504,14 @@ export function CustomFormRenderer({
 
         if (field.type === 'date') {
           return (
-            <TextField
+            <DateInputField
               key={field.id}
               label={field.label}
-              helperText={field.helpText || 'Use format YYYY-MM-DD (for example, 1985-06-20)'}
-              placeholder={field.placeholder || 'YYYY-MM-DD'}
               value={typeof rawValue === 'string' ? rawValue : ''}
-              onChangeText={(text) =>
-                onChangeAnswer(field.id, text.replace(/[^0-9-]/g, '').slice(0, 10))
-              }
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-              editable={!disabled}
+              onChange={(next) => onChangeAnswer(field.id, next)}
+              placeholder={field.placeholder || 'Select a date'}
+              helperText={field.helpText || undefined}
+              disabled={disabled}
               required={field.required}
             />
           );

@@ -468,7 +468,7 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
               </Text>
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs text-ink-subtle">
-                  DocuDash beta 0.3.0 · Barangay Services
+                  DocuDash v1.0.0 · Barangay Services
                 </Text>
                 <Button label="Done" size="sm" variant="primary" onPress={onClose} />
               </View>

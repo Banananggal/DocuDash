@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/Button';
 import { FLOATING_NAV_CLEARANCE } from '@/components/FloatingPillNavBar';
-import { GlassGroup, GlassSurface, useGlassCanvasStyle } from '@/components/GlassSurface';
+import { GlassGroup, GlassModal, GlassSurface, useGlassCanvasStyle } from '@/components/GlassSurface';
 import {
   FadeSlideIn,
   getStaggerDelay,
@@ -22,7 +22,12 @@ import { DESKTOP_BREAKPOINT } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getBarangayById, openBarangayHallInMaps } from '@/services/barangayService';
-import { listResidentRequests, subscribeToResidentRequests } from '@/services/requestService';
+import { cancelPickupReminder } from '@/services/notificationService';
+import {
+  cancelPendingRequest,
+  listResidentRequests,
+  subscribeToResidentRequests,
+} from '@/services/requestService';
 import { toServiceError } from '@/services/supabase';
 import type { Barangay, RequestWithDetails } from '@/types/database';
 
@@ -45,12 +50,20 @@ export default function ResidentDashboardScreen() {
   const glassCanvasStyle = useGlassCanvasStyle();
   const userId = user?.id ?? null;
 
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [requests, setRequests] = useState<RequestWithDetails[]>([]);
   const [barangay, setBarangay] = useState<Barangay | null>(null);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    tone: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<RequestWithDetails | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const loadRequests = useCallback(
     async (options: { silent?: boolean } = {}) => {
@@ -130,6 +143,55 @@ export default function ResidentDashboardScreen() {
   }, [requests, filter]);
 
   const firstName = profile?.full_name.trim().split(/\s+/)[0] || 'Resident';
+
+  const activeNoticeText =
+    typeof notice === 'string' && notice.trim().length > 0 && notice !== dismissedNotice
+      ? notice.trim()
+      : null;
+
+  const feedbackBanner = actionFeedback ? (
+    <Banner
+      tone={actionFeedback.tone}
+      message={actionFeedback.message}
+      actionLabel="Dismiss"
+      onAction={() => setActionFeedback(null)}
+    />
+  ) : activeNoticeText ? (
+    <Banner
+      tone="success"
+      message={activeNoticeText}
+      actionLabel="Dismiss"
+      onAction={() => {
+        setDismissedNotice(typeof notice === 'string' ? notice : null);
+        router.setParams({ notice: '' });
+      }}
+    />
+  ) : null;
+
+  async function handleConfirmCancelCard() {
+    if (!cancelTarget) return;
+    const target = cancelTarget;
+    setCancelling(true);
+    setActionFeedback(null);
+    try {
+      await cancelPendingRequest(target.id);
+      await cancelPickupReminder(target.id).catch(() => {});
+      setRequests((prev) => prev.filter((item) => item.id !== target.id));
+      setCancelTarget(null);
+      setActionFeedback({
+        tone: 'success',
+        message: `Cancelled "${target.document_type?.name ?? 'document'}" request.`,
+      });
+    } catch (error) {
+      setCancelTarget(null);
+      setActionFeedback({
+        tone: 'error',
+        message: toServiceError(error, 'Unable to cancel this request.').message,
+      });
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   const barangayCard =
     barangay || profile?.barangay_name ? (
@@ -290,6 +352,7 @@ export default function ResidentDashboardScreen() {
                 params: { id: item.id },
               })
             }
+            onCancel={() => setCancelTarget(item)}
           />
         </View>
       ))}
@@ -307,6 +370,7 @@ export default function ResidentDashboardScreen() {
               params: { id: item.id },
             })
           }
+          onCancel={() => setCancelTarget(item)}
         />
       ))}
     </View>
@@ -368,6 +432,7 @@ export default function ResidentDashboardScreen() {
           <View className="flex-row items-start gap-6">
             {/* Desktop Left Main Workspace */}
             <View className="flex-1 gap-5">
+              {feedbackBanner}
               {readyBannerCard}
               <View className="flex-row flex-wrap items-center justify-between gap-3">
                 <Text className="text-base font-bold text-ink">Your Document Requests</Text>
@@ -462,6 +527,7 @@ export default function ResidentDashboardScreen() {
             <FadeSlideIn delay={getStaggerDelay(0)} duration={MOTION_DURATION.enter}>
               {barangayCard}
             </FadeSlideIn>
+            {feedbackBanner}
             {readyBannerCard}
 
             {/* Summary metrics */}
@@ -525,6 +591,45 @@ export default function ResidentDashboardScreen() {
           </>
         )}
       </View>
+
+      <GlassModal
+        visible={Boolean(cancelTarget)}
+        onRequestClose={() => {
+          if (!cancelling) setCancelTarget(null);
+        }}
+        maxWidth={440}
+        padding={20}
+      >
+        <View className="gap-4">
+          <View className="flex-row items-center gap-2.5">
+            <MaterialIcons name="cancel" size={24} color={colors.danger} />
+            <Text className="text-lg font-extrabold text-ink">Cancel Request?</Text>
+          </View>
+          <Text className="text-sm leading-5 text-ink-muted">
+            Are you sure you want to cancel your{' '}
+            <Text className="font-bold text-ink">
+              {cancelTarget?.document_type?.name ?? 'document'}
+            </Text>{' '}
+            request? Any uploaded requirement files for this request will also be deleted.
+          </Text>
+          <View className="flex-row justify-end gap-2.5 pt-1">
+            <Button
+              label="Keep Request"
+              variant="outline"
+              size="sm"
+              disabled={cancelling}
+              onPress={() => setCancelTarget(null)}
+            />
+            <Button
+              label={cancelling ? 'Cancelling...' : 'Yes, Cancel Request'}
+              variant="danger"
+              size="sm"
+              loading={cancelling}
+              onPress={() => void handleConfirmCancelCard()}
+            />
+          </View>
+        </View>
+      </GlassModal>
     </ScrollView>
   );
 }
